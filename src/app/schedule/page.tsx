@@ -257,27 +257,22 @@ function SchedulePageContent() {
   };
 
   const handleSlotTimeCommit = async (slotId: string, range: TimeRangeMs) => {
-    if (!selectedDate || dateTimestamp === undefined) return;
+    if (!selectedDate || dateTimestamp === undefined) {
+      throw new Error("Липсва избрана дата");
+    }
     if (isPastDate(selectedDate)) {
       toast.error("Не можете да променяте слотове за минали дни");
-      return;
+      throw new Error("Минал ден");
     }
-    try {
-      const res = await updateSlot({
-        id: slotId as Id<"schedule">,
-        date: dateTimestamp,
-        startTime: range.startTime,
-        endTime: range.endTime,
-      });
-      if (!res?.ok) {
-        toast.error("Неуспешно преместване на слота");
-      }
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Грешка при обновяване на слот",
-      );
+    const res = await updateSlot({
+      id: slotId as Id<"schedule">,
+      date: dateTimestamp,
+      startTime: range.startTime,
+      endTime: range.endTime,
+    });
+    if (!res?.ok) {
+      toast.error("Неуспешно преместване на слота");
+      throw new Error("Неуспешно преместване на слота");
     }
   };
 

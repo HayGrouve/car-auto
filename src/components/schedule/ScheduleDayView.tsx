@@ -237,6 +237,30 @@ export function ScheduleDayView({
     return list;
   }, [peers, draftRange, previewById]);
 
+  // Drop optimistic preview once server slot times match (avoids snap-back flicker).
+  useEffect(() => {
+    setPreviewById((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const id of Object.keys(next)) {
+        if (id === DRAFT_SLOT_ID) continue;
+        const pr = next[id];
+        if (!pr) continue;
+        const slot = peers.find((s) => s._id === id);
+        if (
+          slot &&
+          slot.startTime === pr.startTime &&
+          slot.endTime === pr.endTime
+        ) {
+          delete next[id];
+          delete dragPreviewRef.current[id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [peers]);
+
   const layout = useMemo(
     () => assignOverlapColumns(timedForLayout),
     [timedForLayout],
@@ -310,23 +334,49 @@ export function ScheduleDayView({
       if (e.pointerId !== drag.pointerId) return;
       const slotId = drag.slotId;
       const preview = dragPreviewRef.current[slotId];
-      delete dragPreviewRef.current[slotId];
-      setDrag(null);
-      setPreviewById((p) => {
-        const next = { ...p };
-        delete next[slotId];
-        return next;
-      });
-      if (
-        preview &&
+      const changed =
+        preview != null &&
         (preview.startTime !== drag.originStart ||
-          preview.endTime !== drag.originEnd)
-      ) {
-        if (slotId === DRAFT_SLOT_ID) {
-          onDraftRangeChange(preview);
-        } else if (!readOnly) {
-          void onSlotTimeCommit(slotId, preview);
-        }
+          preview.endTime !== drag.originEnd);
+
+      setDrag(null);
+
+      if (!changed) {
+        delete dragPreviewRef.current[slotId];
+        setPreviewById((p) => {
+          const next = { ...p };
+          delete next[slotId];
+          return next;
+        });
+        return;
+      }
+
+      if (slotId === DRAFT_SLOT_ID) {
+        delete dragPreviewRef.current[slotId];
+        setPreviewById((p) => {
+          const next = { ...p };
+          delete next[slotId];
+          return next;
+        });
+        onDraftRangeChange(preview);
+        return;
+      }
+
+      if (!readOnly && preview) {
+        dragPreviewRef.current[slotId] = preview;
+        setPreviewById((p) => ({ ...p, [slotId]: preview }));
+        void (async () => {
+          try {
+            await onSlotTimeCommit(slotId, preview);
+          } catch {
+            delete dragPreviewRef.current[slotId];
+            setPreviewById((p) => {
+              const next = { ...p };
+              delete next[slotId];
+              return next;
+            });
+          }
+        })();
       }
     };
     window.addEventListener("pointermove", onMove);
