@@ -71,9 +71,10 @@ Create a `.env.local` file in the root directory:
 # Node environment
 NODE_ENV=development
 
-# JWT secret key (minimum 32 characters)
-# Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-JWT_SECRET=your-secret-key-minimum-32-characters-long
+# JWT (RS256) — run: pnpm generate:jwt-keys
+JWT_ISSUER=https://auth.car-service.crm
+JWT_AUDIENCE=car-service-crm
+JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
 
 # Single user email for authentication
 SINGLE_USER_EMAIL=admin@service.local
@@ -111,18 +112,21 @@ pnpm start
 | Variable | Description | Required For |
 |----------|-------------|--------------|
 | `NODE_ENV` | Environment mode (`development`, `test`, `production`) | All |
-| `JWT_SECRET` | Secret key for JWT tokens (min 32 chars) | All |
+| `JWT_ISSUER` | JWT issuer (`iss` claim); must match Convex auth config | All |
+| `JWT_AUDIENCE` | JWT audience (`aud` claim); must match Convex auth config | All |
+| `JWT_PRIVATE_KEY` | RS256 PEM private key for signing session JWTs | All |
 | `NEXT_PUBLIC_CONVEX_URL` | Convex deployment URL | All |
 | `SINGLE_USER_EMAIL` | Admin user email | All |
 | `SINGLE_USER_PASSWORD_HASH` | Bcrypt hash of admin password | Production |
 | `SINGLE_USER_PASSWORD` | Plain password (dev only) | Development |
 
-### Generating Secrets
+### Generating JWT Keys
 
-**JWT Secret:**
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+pnpm generate:jwt-keys
 ```
+
+Copy `JWT_PRIVATE_KEY` to `.env.local` / Vercel. Set `JWT_ISSUER`, `JWT_AUDIENCE`, and `JWKS_DATA_URI` on your Convex deployment (see [docs/ENVIRONMENT_VARIABLES.md](docs/ENVIRONMENT_VARIABLES.md)).
 
 **Password Hash:**
 ```bash
@@ -144,8 +148,12 @@ node -e "const bcrypt=require('bcryptjs'); bcrypt.hash('your-password', 10).then
 
 ### Convex Deployment
 
-Deploy your Convex backend:
+Deploy your Convex backend (set `JWT_ISSUER`, `JWT_AUDIENCE`, `JWKS_DATA_URI` on Convex first):
+
 ```bash
+npx convex env set JWT_ISSUER https://auth.car-service.crm
+npx convex env set JWT_AUDIENCE car-service-crm
+npx convex env set JWKS_DATA_URI 'data:text/plain;charset=utf-8;base64,...'
 npx convex deploy --prod
 ```
 
@@ -154,7 +162,7 @@ npx convex deploy --prod
 **Critical Security Notes:**
 - Never use `SINGLE_USER_PASSWORD` in production
 - Always use `SINGLE_USER_PASSWORD_HASH` with a bcrypt hash
-- Use strong, randomly generated `JWT_SECRET` (32+ characters)
+- Use RS256 keys from `pnpm generate:jwt-keys` (rotate if ever committed)
 - Use different secrets for each environment
 - Store secrets securely using your platform's environment variable management
 
@@ -334,9 +342,10 @@ If you see connection errors:
 ### Authentication Issues
 
 If login fails:
-1. Verify `JWT_SECRET` is set (minimum 32 characters)
-2. Check `SINGLE_USER_EMAIL` matches login email
-3. Ensure password hash is correct (or use dev password)
+1. Verify `JWT_PRIVATE_KEY`, `JWT_ISSUER`, and `JWT_AUDIENCE` are set
+2. Check Convex env has matching `JWKS_DATA_URI`
+3. Check `SINGLE_USER_EMAIL` matches login email
+4. Ensure password hash is correct (or use dev password)
 
 ### Build Errors
 

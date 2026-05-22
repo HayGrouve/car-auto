@@ -4,7 +4,7 @@ This document describes all environment variables required for the car service C
 
 ## Required Variables
 
-### Server-Side Variables
+### Server-Side Variables (Next.js / Vercel)
 
 #### `NODE_ENV`
 - **Type**: `string`
@@ -13,14 +13,31 @@ This document describes all environment variables required for the car service C
 - **Description**: Node.js environment mode. Controls behavior like error details, security settings, and optimizations.
 - **Example**: `NODE_ENV=production`
 
-#### `JWT_SECRET`
+#### `JWT_ISSUER`
+- **Type**: `string` (URL)
+- **Required**: Yes (defaults to `https://auth.car-service.crm` if unset in runtime)
+- **Description**: JWT `iss` claim. Must match the issuer configured in Convex `auth.config.ts`.
+- **Example**: `JWT_ISSUER=https://auth.car-service.crm`
+
+#### `JWT_AUDIENCE`
 - **Type**: `string`
-- **Min Length**: 32 characters
-- **Required**: Yes
-- **Description**: Secret key used to sign and verify JWT authentication tokens. Must be a strong, randomly generated string.
-- **Security**: Use different secrets for development and production. Never commit to version control.
-- **Generate**: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
-- **Example**: `JWT_SECRET=a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6`
+- **Required**: Yes (defaults to `car-service-crm` if unset in runtime)
+- **Description**: JWT `aud` claim. Must match Convex `applicationID` in auth config.
+- **Example**: `JWT_AUDIENCE=car-service-crm`
+
+#### `JWT_PUBLIC_KEY`
+- **Type**: `string` (PEM, RS256 public key)
+- **Required**: Yes (Next.js — used by Edge middleware for session verification)
+- **Description**: Public key matching `JWT_PRIVATE_KEY`. Required because middleware runs on Edge and cannot use the private key.
+- **Generate**: Included in `pnpm generate:jwt-keys`, or run `node scripts/derive-jwt-public-key.mjs` from an existing `.env`
+- **Example**: `JWT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\nMIIBIj...\n-----END PUBLIC KEY-----"`
+
+#### `JWT_PRIVATE_KEY`
+- **Type**: `string` (PEM, RS256)
+- **Required**: Yes (Next.js only)
+- **Description**: Private key used to sign session JWTs (`tm_jwt` cookie). Store as a single line with `\n` for newlines on Vercel.
+- **Generate**: `pnpm generate:jwt-keys`
+- **Example**: `JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIE...\n-----END PRIVATE KEY-----"`
 
 #### `SINGLE_USER_EMAIL`
 - **Type**: `string` (email format)
@@ -38,22 +55,31 @@ This document describes all environment variables required for the car service C
 #### `SINGLE_USER_PASSWORD`
 - **Type**: `string`
 - **Required**: Development only (not recommended)
-- **Description**: Plain text password for development convenience. **MUST NOT be used in production**. Remove or leave empty in production.
-- **Security Warning**: This is a development convenience only. Always use `SINGLE_USER_PASSWORD_HASH` in production.
+- **Description**: Plain text password for development convenience. **MUST NOT be used in production**. Build fails if set when `NODE_ENV=production`.
 - **Example**: `SINGLE_USER_PASSWORD=devpassword123`
+
+### Convex Deployment Variables
+
+Set these on the **Convex** deployment (Dashboard or `npx convex env set`), not on Vercel:
+
+#### `JWT_ISSUER`
+- Must match Next.js `JWT_ISSUER` exactly.
+
+#### `JWT_AUDIENCE`
+- Must match Next.js `JWT_AUDIENCE` exactly.
+
+#### `JWKS_DATA_URI`
+- **Type**: `string` (data URI)
+- **Required**: Yes (Convex only)
+- **Description**: Base64-encoded JWKS JSON for RS256 public key verification. Output by `pnpm generate:jwt-keys`.
+- **Example**: `JWKS_DATA_URI=data:text/plain;charset=utf-8;base64,eyJrZXlzIjpbLi4uXX0=`
 
 ### Client-Side Variables
 
 #### `NEXT_PUBLIC_CONVEX_URL`
 - **Type**: `string` (URL)
 - **Required**: Yes
-- **Description**: Convex deployment URL for client-side database connection. Obtained from Convex dashboard after deployment.
-- **Format**: `https://your-deployment.convex.cloud`
-- **Obtain**: 
-  1. Sign up at https://convex.dev
-  2. Create a project
-  3. Run `npx convex deploy`
-  4. Copy URL from Convex dashboard
+- **Description**: Convex deployment URL for client-side database connection.
 - **Example**: `NEXT_PUBLIC_CONVEX_URL=https://happy-animal-123.convex.cloud`
 
 ## Environment-Specific Configuration
@@ -62,23 +88,24 @@ This document describes all environment variables required for the car service C
 
 ```env
 NODE_ENV=development
-JWT_SECRET=dev-secret-key-minimum-32-characters-long
+JWT_ISSUER=https://auth.car-service.crm
+JWT_AUDIENCE=car-service-crm
+JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
 SINGLE_USER_EMAIL=admin@service.local
 SINGLE_USER_PASSWORD=devpassword123
 SINGLE_USER_PASSWORD_HASH=
 NEXT_PUBLIC_CONVEX_URL=https://your-dev-deployment.convex.cloud
 ```
 
-**Notes:**
-- `SINGLE_USER_PASSWORD` can be used for convenience
-- `SINGLE_USER_PASSWORD_HASH` is optional if using plain password
-- Use development Convex deployment URL
+Also set `JWT_ISSUER`, `JWT_AUDIENCE`, and `JWKS_DATA_URI` on your Convex dev deployment.
 
 ### Production
 
 ```env
 NODE_ENV=production
-JWT_SECRET=<strong-random-32-plus-character-secret>
+JWT_ISSUER=https://auth.car-service.crm
+JWT_AUDIENCE=car-service-crm
+JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
 SINGLE_USER_EMAIL=admin@service.local
 SINGLE_USER_PASSWORD_HASH=<bcrypt-hash-of-password>
 SINGLE_USER_PASSWORD=
@@ -88,66 +115,78 @@ NEXT_PUBLIC_CONVEX_URL=https://your-prod-deployment.convex.cloud
 **Critical Requirements:**
 - `SINGLE_USER_PASSWORD` MUST be empty or removed
 - `SINGLE_USER_PASSWORD_HASH` MUST be set with a valid bcrypt hash
-- `JWT_SECRET` MUST be a strong, randomly generated secret (32+ characters)
-- Use production Convex deployment URL
+- Convex env must include matching `JWKS_DATA_URI`
 - Never commit `.env` files to version control
+
+## Deploy Order (Production)
+
+1. Run `pnpm generate:jwt-keys` locally.
+2. Set Convex env: `JWT_ISSUER`, `JWT_AUDIENCE`, `JWKS_DATA_URI`.
+3. Set Vercel env: `JWT_PRIVATE_KEY`, `JWT_ISSUER`, `JWT_AUDIENCE`, `SINGLE_USER_PASSWORD_HASH`, empty `SINGLE_USER_PASSWORD`.
+4. `npx convex deploy --prod` (or your prod command).
+5. Redeploy Vercel.
+6. Re-login once (old HS256 session cookies are invalid after migration).
+
+## Key Rotation
+
+If `JWT_PRIVATE_KEY` or `.env` was committed or shared:
+
+1. Run `pnpm generate:jwt-keys` for a new key pair.
+2. Update `JWT_PRIVATE_KEY` on Vercel and `JWKS_DATA_URI` on Convex.
+3. Redeploy Convex and Vercel.
+4. All users must log in again.
 
 ## Validation
 
-All environment variables are validated at build time using Zod schemas in `src/env.js`:
+Build-time validation in `src/env.js`:
 
-- `NODE_ENV` must be one of: `development`, `test`, `production`
-- `JWT_SECRET` must be at least 32 characters
-- `NEXT_PUBLIC_CONVEX_URL` must be a valid URL format
-
-If validation fails, the build will fail with clear error messages.
+- `JWT_PRIVATE_KEY` must be a valid PEM private key
+- `JWT_ISSUER` must be a URL
+- `NEXT_PUBLIC_CONVEX_URL` must be a valid URL
+- In production: `SINGLE_USER_PASSWORD` empty, `SINGLE_USER_PASSWORD_HASH` required
 
 ## Security Best Practices
 
-1. **Never commit secrets**: Add `.env.local` and `.env` to `.gitignore`
-2. **Use different secrets**: Use different values for development and production
-3. **Rotate secrets**: Regularly rotate `JWT_SECRET` in production
-4. **Use secure storage**: Use platform environment variable management (Vercel, etc.) for production
-5. **No plain passwords**: Never use `SINGLE_USER_PASSWORD` in production
-6. **Strong secrets**: Use cryptographically secure random generators for `JWT_SECRET`
+1. **Never commit secrets**: Keep `.env.local` out of version control
+2. **Separate dev/prod keys**: Use different RSA key pairs per environment if possible
+3. **Rotate after leaks**: Regenerate keys if secrets were exposed
+4. **No plain passwords in prod**: Use `SINGLE_USER_PASSWORD_HASH` only
+5. **Convex auth**: All functions require authenticated JWT; unauthenticated API calls are rejected
 
 ## Troubleshooting
 
+### "JWT_PRIVATE_KEY must be a PEM-encoded private key"
+- Run `pnpm generate:jwt-keys` and copy the escaped single-line value
+- Ensure `\n` sequences are preserved in Vercel env vars
+
+### Convex queries return "Unauthenticated"
+- Confirm Convex env vars match Next (`JWT_ISSUER`, `JWT_AUDIENCE`, `JWKS_DATA_URI`)
+- Redeploy Convex after setting env vars
+- Log in again and check `/api/auth/convex-token` returns 200
+
 ### "Invalid Convex URL format"
 - Ensure `NEXT_PUBLIC_CONVEX_URL` starts with `https://` and ends with `.convex.cloud`
-- Verify the URL from your Convex dashboard
-
-### "JWT_SECRET must be at least 32 characters"
-- Generate a new secret using the command provided above
-- Ensure there are no extra spaces or quotes in the value
-
-### "Environment variable validation failed"
-- Check that all required variables are set
-- Verify variable names match exactly (case-sensitive)
-- Ensure values meet validation requirements (format, length, etc.)
 
 ## Platform-Specific Setup
 
 ### Vercel
 
-1. Go to Project Settings → Environment Variables
-2. Add each variable for the appropriate environment (Production, Preview, Development)
-3. Ensure `NEXT_PUBLIC_CONVEX_URL` is set for all environments
-4. Redeploy after adding variables
+1. Project Settings → Environment Variables
+2. Add Next.js variables for each environment
+3. Redeploy after changes
 
-### Docker
+### Convex
 
-Use `SKIP_ENV_VALIDATION=true` during build, then set variables at runtime:
-
-```dockerfile
-ENV SKIP_ENV_VALIDATION=true
-# Set actual values at runtime via docker run -e or docker-compose
+```bash
+npx convex env set JWT_ISSUER https://auth.car-service.crm
+npx convex env set JWT_AUDIENCE car-service-crm
+npx convex env set JWKS_DATA_URI 'data:text/plain;charset=utf-8;base64,...'
+npx convex deploy
 ```
 
 ### Local Development
 
 1. Copy `.env.example` to `.env.local`
-2. Fill in all required values
-3. Restart development server after changes
-
-
+2. Run `pnpm generate:jwt-keys` and paste values
+3. Set Convex env vars on your dev deployment
+4. Restart `pnpm dev` and `npx convex dev`
