@@ -37,6 +37,20 @@ const SINGLE_USER_PASSWORD = process.env.SINGLE_USER_PASSWORD ?? ""; // dev fall
 async function handleLogin(
   req: Request | NextRequest,
 ): Promise<NextResponse<ApiResponse<{ ok: boolean }>>> {
+  if (
+    process.env.NODE_ENV === "production" &&
+    (process.env.SINGLE_USER_PASSWORD ?? "").trim() !== ""
+  ) {
+    console.error(
+      "SINGLE_USER_PASSWORD is set in production; refusing login",
+    );
+    return createErrorResponse(
+      ErrorCodes.INTERNAL_ERROR,
+      "Конфигурацията на сървъра е невалидна",
+      500,
+    );
+  }
+
   // Next.js route handlers always receive NextRequest, but we need to handle the union type
   const nextReq = req as NextRequest;
   const body = (await nextReq.json().catch(() => ({}))) as unknown;

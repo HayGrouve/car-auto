@@ -1,10 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { verifyJwt } from "@/lib/jwt";
+import { verifyJwt } from "@/lib/jwt-verify";
 
 const PUBLIC_PATHS = new Set([
   "/login",
   "/api/auth/login",
   "/api/auth/logout",
+  "/api/auth/convex-token",
   "/favicon.ico",
 ]);
 
@@ -35,5 +36,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth/login|api/auth/logout|_next|assets|favicon.ico).*)"],
+  matcher: [
+    "/((?!api/auth/login|api/auth/logout|api/auth/convex-token|_next|assets|favicon.ico).*)",
+  ],
 };
