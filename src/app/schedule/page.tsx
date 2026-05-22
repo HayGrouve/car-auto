@@ -375,25 +375,29 @@ function SchedulePageContent() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(320px,520px)]">
         <section id="timeline" className="space-y-3">
-          <h2 className="font-medium">Дневен график</h2>
-          {selectedDate ? (
-            <ScheduleDayView
-              date={selectedDate}
-              slots={slots}
-              draftRange={draftRange}
-              selectedSlotId={editingSlotId}
-              readOnly={isPastDate(selectedDate)}
-              scrollSessionKey={`${String(dateTimestamp ?? "none")}-${calendarKind}`}
-              onDraftRangeChange={setDraftRange}
-              onRequestNewDraft={handleRequestNewDraft}
-              onSelectSlot={handleTimelineSelectSlot}
-              onSlotTimeCommit={handleSlotTimeCommit}
-            />
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              Изберете дата от календара.
-            </p>
-          )}
+          <div className="bg-card overflow-hidden rounded-md border">
+            <h2 className="border-border border-b px-4 py-3 font-medium">
+              Дневен график
+            </h2>
+            {selectedDate ? (
+              <ScheduleDayView
+                date={selectedDate}
+                slots={slots}
+                draftRange={draftRange}
+                selectedSlotId={editingSlotId}
+                readOnly={isPastDate(selectedDate)}
+                scrollSessionKey={`${String(dateTimestamp ?? "none")}-${calendarKind}`}
+                onDraftRangeChange={setDraftRange}
+                onRequestNewDraft={handleRequestNewDraft}
+                onSelectSlot={handleTimelineSelectSlot}
+                onSlotTimeCommit={handleSlotTimeCommit}
+              />
+            ) : (
+              <p className="text-muted-foreground px-4 py-6 text-sm">
+                Изберете дата от календара.
+              </p>
+            )}
+          </div>
         </section>
 
         <aside
@@ -412,11 +416,13 @@ function SchedulePageContent() {
                 Затвори
               </Button>
             </div>
-            <ScheduleCalendar
-              selected={selectedDate}
-              onSelect={setSelectedDate}
-              slotsByDate={slotsByDate}
-            />
+            <div className="flex justify-center">
+              <ScheduleCalendar
+                selected={selectedDate}
+                onSelect={setSelectedDate}
+                slotsByDate={slotsByDate}
+              />
+            </div>
           </div>
 
           <div className="space-y-3 rounded-md border p-4">

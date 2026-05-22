@@ -527,7 +527,7 @@ export function ScheduleDayView({
 
   if (!isWorkingDay(date, config) || !model) {
     return (
-      <div className="text-muted-foreground rounded-md border p-6 text-sm">
+      <div className="text-muted-foreground px-4 py-6 text-sm">
         Не е работен ден за избраната дата.
       </div>
     );
@@ -535,14 +535,14 @@ export function ScheduleDayView({
 
   if (slots === undefined) {
     return (
-      <div className="bg-muted/40 h-64 animate-pulse rounded-md border" />
+      <div className="bg-muted/40 mx-4 my-4 h-64 animate-pulse rounded-md" />
     );
   }
 
   return (
     <div
       ref={scrollRef}
-      className="max-h-[min(70vh,880px)] overflow-y-auto rounded-md border bg-card"
+      className="max-h-[min(70vh,880px)] overflow-y-auto"
     >
       <div className="flex" style={{ minHeight: totalHeightPx }}>
         <div
