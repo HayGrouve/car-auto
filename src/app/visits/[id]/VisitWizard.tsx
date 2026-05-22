@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/../convex/_generated/api";
 import { type Id } from "@/../convex/_generated/dataModel";
@@ -25,11 +26,24 @@ function WizardStringList({
   emptyHint: string;
   rowLabelRemove: string;
 }) {
+  const reducedMotion = useReducedMotion();
+
+  const itemTransition =
+    reducedMotion === true
+      ? ({ duration: 0.1 } as const)
+      : ({ type: "spring", bounce: 0.22, duration: 0.32 } as const);
+
   if (items.length === 0) {
     return (
-      <div className="bg-muted/30 text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm leading-relaxed">
+      <motion.div
+        layout
+        className="bg-muted/30 text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm leading-relaxed"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={itemTransition}
+      >
         {emptyHint}
-      </div>
+      </motion.div>
     );
   }
 
@@ -38,27 +52,38 @@ function WizardStringList({
       className="divide-border divide-y overflow-hidden rounded-lg border"
       role="list"
     >
-      {items.map((text, idx) => (
-        <li
-          key={`${idx}-${text}`}
-          className="bg-background flex gap-2 px-3 py-2.5 sm:items-center sm:gap-3 sm:py-2"
-        >
-          <span className="text-muted-foreground w-8 shrink-0 text-right text-xs font-medium tabular-nums sm:text-sm">
-            {idx + 1}.
-          </span>
-          <span className="min-w-0 flex-1 text-sm leading-relaxed">{text}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-destructive h-9 w-9 shrink-0"
-            onClick={() => onRemove(idx)}
-            aria-label={`${rowLabelRemove}: ${text}`}
+      <AnimatePresence initial={false} mode="popLayout">
+        {items.map((text, idx) => (
+          <motion.li
+            key={`${idx}-${text}`}
+            layout={reducedMotion === true ? false : "position"}
+            className="bg-background flex gap-2 overflow-hidden px-3 py-2.5 sm:items-center sm:gap-3 sm:py-2"
+            initial={
+              reducedMotion === true ? { opacity: 0 } : { opacity: 0, x: -8 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            exit={
+              reducedMotion === true ? { opacity: 0 } : { opacity: 0, x: -6 }
+            }
+            transition={itemTransition}
           >
-            <X className="h-4 w-4" aria-hidden />
-          </Button>
-        </li>
-      ))}
+            <span className="text-muted-foreground w-8 shrink-0 text-right text-xs font-medium tabular-nums sm:text-sm">
+              {idx + 1}.
+            </span>
+            <span className="min-w-0 flex-1 text-sm leading-relaxed">{text}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-destructive h-9 w-9 shrink-0"
+              onClick={() => onRemove(idx)}
+              aria-label={`${rowLabelRemove}: ${text}`}
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </Button>
+          </motion.li>
+        ))}
+      </AnimatePresence>
     </ul>
   );
 }
@@ -83,6 +108,13 @@ export default function VisitWizard({ id }: { id: Id<"visits"> }) {
 
   const [hydrated, setHydrated] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const reducedMotion = useReducedMotion();
+
+  const stepSpring =
+    reducedMotion === true
+      ? ({ duration: 0.14 } as const)
+      : ({ type: "spring", bounce: 0.22, duration: 0.38 } as const);
+
 
   useEffect(() => {
     if (!hydrated && visit) {
@@ -171,8 +203,24 @@ export default function VisitWizard({ id }: { id: Id<"visits"> }) {
 
       {/* Wizard Content */}
       <div className="p-6">
-        {currentStep === "notes" && (
-          <div className="space-y-4">
+        <AnimatePresence mode="wait">
+          {currentStep === "notes" && (
+          <motion.div
+            key="notes"
+            className="space-y-4"
+            initial={
+              reducedMotion === true
+                ? { opacity: 0 }
+                : { opacity: 0, x: 12 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            exit={
+              reducedMotion === true
+                ? { opacity: 0 }
+                : { opacity: 0, x: -10 }
+            }
+            transition={stepSpring}
+          >
             <h3 className="text-lg font-semibold">Анализ</h3>
             <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
@@ -202,11 +250,26 @@ export default function VisitWizard({ id }: { id: Id<"visits"> }) {
                 Напред <ChevronRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
-          </div>
-        )}
+          </motion.div>
+          )}
 
-        {currentStep === "services" && (
-          <div className="space-y-4">
+          {currentStep === "services" && (
+          <motion.div
+            key="services"
+            className="space-y-4"
+            initial={
+              reducedMotion === true
+                ? { opacity: 0 }
+                : { opacity: 0, x: 12 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            exit={
+              reducedMotion === true
+                ? { opacity: 0 }
+                : { opacity: 0, x: -10 }
+            }
+            transition={stepSpring}
+          >
             <div>
               <h3 className="text-lg font-semibold">Услуги</h3>
               <p className="text-muted-foreground mt-1 mb-3 text-sm">
@@ -290,11 +353,26 @@ export default function VisitWizard({ id }: { id: Id<"visits"> }) {
                 Напред <ChevronRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
-          </div>
-        )}
+          </motion.div>
+          )}
 
-        {currentStep === "parts" && (
-          <div className="space-y-4">
+          {currentStep === "parts" && (
+          <motion.div
+            key="parts"
+            className="space-y-4"
+            initial={
+              reducedMotion === true
+                ? { opacity: 0 }
+                : { opacity: 0, x: 12 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            exit={
+              reducedMotion === true
+                ? { opacity: 0 }
+                : { opacity: 0, x: -10 }
+            }
+            transition={stepSpring}
+          >
             <div>
               <h3 className="text-lg font-semibold">Части</h3>
               <p className="text-muted-foreground mt-1 mb-3 text-sm">
@@ -378,8 +456,9 @@ export default function VisitWizard({ id }: { id: Id<"visits"> }) {
                 <Check className="mr-2 h-4 w-4" /> Готово
               </Button>
             </div>
-          </div>
-        )}
+          </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

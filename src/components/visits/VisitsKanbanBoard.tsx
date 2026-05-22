@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   DndContext,
   PointerSensor,
@@ -76,26 +77,48 @@ function KanbanColumnDropZone({
 
 function KanbanVisitCard({ visit }: { visit: KanbanVisitRow }) {
   const locked = visit.status === "finalized";
+  const reducedMotion = useReducedMotion();
+  const layoutSpring =
+    reducedMotion === true
+      ? ({ duration: 0.12 } as const)
+      : ({ type: "spring", bounce: 0.2, duration: 0.45 } as const);
+
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
       id: visit._id,
       disabled: locked,
     });
-  const style = transform
+  /** dnd-kit transforms must stay on a non-Motion layer so Motion never overwrites translate3d during drag. */
+  const dragStyle = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined;
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        "bg-card rounded-md border shadow-sm",
-        isDragging && "z-10 opacity-90",
-        locked && "opacity-95",
-      )}
+    <motion.div
+      layout={reducedMotion === true ? false : isDragging ? false : true}
+      layoutId={
+        reducedMotion === true ? undefined : `kanban-visit-${visit._id}`
+      }
+      {...(locked
+        ? {
+            animate: { opacity: 0.95 },
+          }
+        : {
+            initial: { opacity: 0 },
+            animate: { opacity: 1 },
+          })}
+      transition={layoutSpring}
     >
-      <div className="flex gap-1 p-2">
+      <div
+        ref={setNodeRef}
+        style={dragStyle}
+        className={cn(
+          "bg-card rounded-md border shadow-sm",
+          isDragging && "z-50 cursor-grabbing shadow-md ring-primary/35 ring-2",
+          locked && "opacity-95",
+        )}
+      >
+        <div className="flex gap-1 p-2">
         {!locked ? (
           <button
             type="button"
@@ -130,8 +153,9 @@ function KanbanVisitCard({ visit }: { visit: KanbanVisitRow }) {
           ) : null}
           <VisitStatusBadge status={visit.status} />
         </div>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -231,12 +255,17 @@ export function VisitsKanbanBoard() {
   return (
     <>
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {COLUMNS.map((col) => (
-            <KanbanColumnDropZone key={col.id} id={col.id} title={col.title}>
-              {(byColumn.get(col.id) ?? []).map((visit) => (
-                <KanbanVisitCard key={visit._id} visit={visit} />
-              ))}
+        <LayoutGroup id="kanban-board">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {COLUMNS.map((col) => (
+              <KanbanColumnDropZone
+                key={col.id}
+                id={col.id}
+                title={col.title}
+              >
+                {(byColumn.get(col.id) ?? []).map((visit) => (
+                  <KanbanVisitCard key={visit._id} visit={visit} />
+                ))}
               {(byColumn.get(col.id) ?? []).length === 0 ? (
                 <div className="text-muted-foreground flex flex-1 items-center justify-center px-2 py-8 text-center text-xs">
                   Няма посещения
@@ -245,6 +274,7 @@ export function VisitsKanbanBoard() {
             </KanbanColumnDropZone>
           ))}
         </div>
+        </LayoutGroup>
       </DndContext>
 
       <AlertDialog

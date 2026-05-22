@@ -11,50 +11,141 @@ import {
   AlertDialogDescription as AlertDialogPrimitiveDescription,
   AlertDialogAction as AlertDialogPrimitiveAction,
   AlertDialogCancel as AlertDialogPrimitiveCancel,
-  type AlertDialogOverlayProps,
   type AlertDialogContentProps,
   type AlertDialogTitleProps,
   type AlertDialogDescriptionProps,
   type AlertDialogActionProps,
   type AlertDialogCancelProps,
 } from "@radix-ui/react-alert-dialog";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
 import { cn } from "@/lib/utils";
 
-const AlertDialog = AlertDialogPrimitiveRoot;
-const AlertDialogTrigger = AlertDialogPrimitiveTrigger;
-const AlertDialogPortal = AlertDialogPrimitivePortal;
+const AlertDialogContext = React.createContext<boolean | undefined>(undefined);
 
-const AlertDialogOverlay = React.forwardRef<
-  HTMLDivElement,
-  AlertDialogOverlayProps
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitiveOverlay
-    ref={ref}
-    className={cn(
-      "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
-      className,
-    )}
-    {...props}
-  />
-));
-AlertDialogOverlay.displayName = AlertDialogPrimitiveOverlay.displayName;
+function useAlertDialogPresenceOpen() {
+  const open = React.useContext(AlertDialogContext);
+  if (open === undefined) {
+    throw new Error("AlertDialog components must be used within <AlertDialog>.");
+  }
+  return open;
+}
+
+function AlertDialog({
+  open: controlledOpen,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof AlertDialogPrimitiveRoot>) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(
+    defaultOpen ?? false,
+  );
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+
+  const handleOpenChange = React.useCallback(
+    (next: boolean) => {
+      if (!isControlled) {
+        setUncontrolledOpen(next);
+      }
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange],
+  );
+
+  return (
+    <AlertDialogContext.Provider value={open}>
+      <AlertDialogPrimitiveRoot
+        {...props}
+        open={open}
+        onOpenChange={handleOpenChange}
+      />
+    </AlertDialogContext.Provider>
+  );
+}
+
+const AlertDialogTrigger = AlertDialogPrimitiveTrigger;
 
 const AlertDialogContent = React.forwardRef<
   HTMLDivElement,
   AlertDialogContentProps
->(({ className, ...props }, ref) => (
-  <AlertDialogPortal>
-    <AlertDialogOverlay />
-    <AlertDialogPrimitiveContent
-      ref={ref}
-      className={cn(
-        "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200",
-        className,
-      )}
-      {...props}
-    />
-  </AlertDialogPortal>
-));
+>(({ className, children, ...props }, forwardedRef) => {
+  const open = useAlertDialogPresenceOpen();
+  const reducedMotion = useReducedMotion();
+
+  const overlayTransition = reducedMotion
+    ? ({ duration: 0.08 } as const)
+    : ({ type: "spring", bounce: 0.22, duration: 0.35 } as const);
+
+  const panelTransition = reducedMotion
+    ? ({ duration: 0.12 } as const)
+    : ({ type: "spring", bounce: 0.28, duration: 0.4 } as const);
+
+  return (
+    <AlertDialogPrimitivePortal forceMount>
+      <AnimatePresence mode="sync">
+        {open ? (
+          <>
+            <AlertDialogPrimitiveOverlay asChild forceMount>
+              <motion.div
+                key="alert-overlay"
+                className="fixed inset-0 z-50 bg-black/50"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={overlayTransition}
+              />
+            </AlertDialogPrimitiveOverlay>
+            <AlertDialogPrimitiveContent
+              ref={forwardedRef}
+              asChild
+              forceMount
+              {...props}
+            >
+              <motion.div
+                key="alert-dialog-content"
+                data-slot="alert-dialog-content"
+                className={cn(
+                  "fixed top-1/2 left-1/2 z-[51] grid w-full max-w-lg gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none",
+                  className,
+                )}
+                {...(reducedMotion === true
+                  ? {
+                      initial: { opacity: 0, x: "-50%", y: "-50%" },
+                      animate: { opacity: 1, x: "-50%", y: "-50%" },
+                      exit: { opacity: 0, x: "-50%", y: "-50%" },
+                    }
+                  : {
+                      initial: {
+                        opacity: 0,
+                        scale: 0.94,
+                        x: "-50%",
+                        y: "-50%",
+                      },
+                      animate: {
+                        opacity: 1,
+                        scale: 1,
+                        x: "-50%",
+                        y: "-50%",
+                      },
+                      exit: {
+                        opacity: 0,
+                        scale: 0.94,
+                        x: "-50%",
+                        y: "-50%",
+                      },
+                    })}
+                transition={panelTransition}
+              >
+                {children}
+              </motion.div>
+            </AlertDialogPrimitiveContent>
+          </>
+        ) : null}
+      </AnimatePresence>
+    </AlertDialogPrimitivePortal>
+  );
+});
 AlertDialogContent.displayName = AlertDialogPrimitiveContent.displayName;
 
 const AlertDialogHeader = ({
@@ -77,7 +168,7 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-y-0 sm:space-x-2",
+      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:space-x-2 sm:space-y-0",
       className,
     )}
     {...props}
