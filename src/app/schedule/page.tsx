@@ -1,6 +1,14 @@
 "use client";
 
-import { useState, useMemo, useEffect, Suspense } from "react";
+import {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useRef,
+  Suspense,
+} from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useQuery, useMutation } from "convex/react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { api } from "@/../convex/_generated/api";
@@ -38,6 +46,27 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+/** Portaled / floating layers: do not dismiss slot selection when interacting with these. */
+const SCHEDULE_CLICK_OUTSIDE_IGNORE_SELECTOR = [
+  "[data-radix-popper-content-wrapper]",
+  '[data-slot="popover-content"]',
+  '[data-slot="select-content"]',
+  '[data-slot="dialog-content"]',
+  '[data-slot="dialog-overlay"]',
+  "[role=dialog]",
+  "[role=alertdialog]",
+  "[role=menu]",
+  "[data-sonner-toaster]",
+  "[data-sonner-toast]",
+].join(",");
+
+function shouldIgnoreDismissPointer(target: EventTarget | null): boolean {
+  return (
+    !(target instanceof Element) ||
+    target.closest(SCHEDULE_CLICK_OUTSIDE_IGNORE_SELECTOR) !== null
+  );
+}
+
 export default function SchedulePage() {
   return (
     <Suspense
@@ -51,6 +80,8 @@ export default function SchedulePage() {
 }
 
 function SchedulePageContent() {
+  const timelineInteractRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -100,6 +131,31 @@ function SchedulePageContent() {
     if (!editingSlotId || !slots) return null;
     return slots.find((s) => s._id === editingSlotId) ?? null;
   }, [editingSlotId, slots]);
+
+  const hasDraftRange = draftRange !== null;
+
+  const detailsPhaseKey = useMemo(() => {
+    if (selectedDate && isPastDate(selectedDate)) {
+      return `past-${startOfDay(selectedDate).getTime()}`;
+    }
+    if (!selectedDate) {
+      return `no-date-${calendarKind}`;
+    }
+    if (editingSlot) {
+      return `edit-${calendarKind}-${String(editingSlot._id)}`;
+    }
+    if (hasDraftRange) {
+      return `new-${calendarKind}`;
+    }
+    return `idle-${calendarKind}`;
+  }, [
+    selectedDate,
+    calendarKind,
+    editingSlot,
+    hasDraftRange,
+  ]);
+
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (editingSlotId && slots !== undefined && !editingSlot) {
@@ -316,6 +372,40 @@ function SchedulePageContent() {
     } satisfies BreadcrumbItem,
   ]);
 
+  /** Same as Отказ on the slot form(s): exit edit/new draft modes. */
+  const dismissTimelineSelection = useCallback(() => {
+    if (
+      editingSlotId === null &&
+      draftRange === null
+    ) {
+      return;
+    }
+    setEditingSlotId(null);
+    setDraftRange(null);
+  }, [editingSlotId, draftRange]);
+
+  useEffect(() => {
+    const onPointerDownCapture = (e: PointerEvent) => {
+      if (
+        showDeleteDialog ||
+        e.button !== 0 ||
+        shouldIgnoreDismissPointer(e.target)
+      ) {
+        return;
+      }
+      const body = timelineInteractRef.current;
+      const aside = asideRef.current;
+      const target = e.target;
+      if (!(target instanceof Node)) return;
+      if (body?.contains(target) || aside?.contains(target)) return;
+      dismissTimelineSelection();
+    };
+    document.addEventListener("pointerdown", onPointerDownCapture, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDownCapture, true);
+    };
+  }, [dismissTimelineSelection, showDeleteDialog]);
+
   const confirmDelete = async () => {
     if (!slotToDelete) return;
     try {
@@ -379,28 +469,31 @@ function SchedulePageContent() {
             <h2 className="border-border border-b px-4 py-3 font-medium">
               Дневен график
             </h2>
-            {selectedDate ? (
-              <ScheduleDayView
-                date={selectedDate}
-                slots={slots}
-                draftRange={draftRange}
-                selectedSlotId={editingSlotId}
-                readOnly={isPastDate(selectedDate)}
-                scrollSessionKey={`${String(dateTimestamp ?? "none")}-${calendarKind}`}
-                onDraftRangeChange={setDraftRange}
-                onRequestNewDraft={handleRequestNewDraft}
-                onSelectSlot={handleTimelineSelectSlot}
-                onSlotTimeCommit={handleSlotTimeCommit}
-              />
-            ) : (
-              <p className="text-muted-foreground px-4 py-6 text-sm">
-                Изберете дата от календара.
-              </p>
-            )}
+            <div ref={timelineInteractRef}>
+              {selectedDate ? (
+                <ScheduleDayView
+                  date={selectedDate}
+                  slots={slots}
+                  draftRange={draftRange}
+                  selectedSlotId={editingSlotId}
+                  readOnly={isPastDate(selectedDate)}
+                  scrollSessionKey={`${String(dateTimestamp ?? "none")}-${calendarKind}`}
+                  onDraftRangeChange={setDraftRange}
+                  onRequestNewDraft={handleRequestNewDraft}
+                  onSelectSlot={handleTimelineSelectSlot}
+                  onSlotTimeCommit={handleSlotTimeCommit}
+                />
+              ) : (
+                <p className="text-muted-foreground px-4 py-6 text-sm">
+                  Изберете дата от календара.
+                </p>
+              )}
+            </div>
           </div>
         </section>
 
         <aside
+          ref={asideRef}
           id="calendar"
           className={`${showCreatePanel ? "block" : "hidden"} space-y-4 md:block`}
         >
@@ -425,95 +518,118 @@ function SchedulePageContent() {
             </div>
           </div>
 
-          <div className="space-y-3 rounded-md border p-4">
-            {selectedDate && isPastDate(selectedDate) ? (
-              <div>
-                <h2 className="font-medium mb-2">Само за преглед</h2>
-                <p className="text-muted-foreground text-sm">
-                  Не можете да създавате или редактирате слотове за минали дни.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-between">
-                  <h2 className="font-medium">
-                    {editingSlot
-                      ? "Редактиране на слот"
-                      : draftRange
-                        ? "Нов слот"
-                        : "Детайли"}
-                  </h2>
-                  <Button
-                    className="md:hidden"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setShowCreatePanel(false);
-                      setEditingSlotId(null);
-                      setDraftRange(null);
-                    }}
-                  >
-                    Затвори
-                  </Button>
-                </div>
-                {selectedDate ? (
-                  editingSlot ? (
-                    <ScheduleSlotForm
-                      calendarKind={editingSlot.calendarKind}
-                      selectedDate={new Date(editingSlot.date)}
-                      onSubmit={async (data) => {
-                        await handleUpdate({
-                          date: data.date,
-                          startTime: data.startTime,
-                          endTime: data.endTime,
-                          title: data.title,
-                          description: data.description,
-                          visitId: data.visitId,
-                          customerId: data.customerId,
-                          vehicleId: data.vehicleId,
-                          status: data.status,
-                        });
-                      }}
-                      onCancel={() => setEditingSlotId(null)}
-                      onRequestDelete={openDeleteDialogForEditing}
-                      initialData={editingSlot}
-                      customers={customers}
-                      vehicles={vehicles}
-                      visits={visits}
-                      vehicleDraftVisitMap={vehicleDraftVisitMap}
-                      hideDatePicker={true}
-                      externalTimeRange={{
-                        startTime: editingSlot.startTime,
-                        endTime: editingSlot.endTime,
-                      }}
-                    />
-                  ) : draftRange ? (
-                    <ScheduleSlotForm
-                      calendarKind={calendarKind}
-                      selectedDate={selectedDate}
-                      onSubmit={handleCreate}
-                      onCancel={() => setDraftRange(null)}
-                      customers={customers}
-                      vehicles={vehicles}
-                      visits={visits}
-                      vehicleDraftVisitMap={vehicleDraftVisitMap}
-                      hideDatePicker={true}
-                      existingSlots={slots ?? []}
-                      externalTimeRange={draftRange}
-                    />
-                  ) : (
+          <div className="space-y-3 overflow-hidden rounded-md border p-4">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={detailsPhaseKey}
+                className="space-y-3"
+                initial={
+                  reduceMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, x: 10 }
+                }
+                animate={{ opacity: 1, x: 0 }}
+                exit={
+                  reduceMotion
+                    ? { opacity: 0, x: 0 }
+                    : { opacity: 0, x: -6 }
+                }
+                transition={{
+                  duration: reduceMotion ? 0.08 : 0.2,
+                  ease: "easeOut",
+                }}
+              >
+                {selectedDate && isPastDate(selectedDate) ? (
+                  <div>
+                    <h2 className="mb-2 font-medium">Само за преглед</h2>
                     <p className="text-muted-foreground text-sm">
-                      Кликнете върху празно място в графика за нов слот или
-                      изберете съществуващ слот за редактиране.
+                      Не можете да създавате или редактирате слотове за минали
+                      дни.
                     </p>
-                  )
+                  </div>
                 ) : (
-                  <p className="text-muted-foreground text-sm">
-                    Изберете дата от календара.
-                  </p>
+                  <>
+                    <div className="flex items-center justify-between">
+                      <h2 className="font-medium">
+                        {editingSlot
+                          ? "Редактиране на слот"
+                          : draftRange
+                            ? "Нов слот"
+                            : "Детайли"}
+                      </h2>
+                      <Button
+                        className="md:hidden"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setShowCreatePanel(false);
+                          setEditingSlotId(null);
+                          setDraftRange(null);
+                        }}
+                      >
+                        Затвори
+                      </Button>
+                    </div>
+                    {selectedDate ? (
+                      editingSlot ? (
+                        <ScheduleSlotForm
+                          calendarKind={editingSlot.calendarKind}
+                          selectedDate={new Date(editingSlot.date)}
+                          onSubmit={async (data) => {
+                            await handleUpdate({
+                              date: data.date,
+                              startTime: data.startTime,
+                              endTime: data.endTime,
+                              title: data.title,
+                              description: data.description,
+                              visitId: data.visitId,
+                              customerId: data.customerId,
+                              vehicleId: data.vehicleId,
+                              status: data.status,
+                            });
+                          }}
+                          onCancel={() => setEditingSlotId(null)}
+                          onRequestDelete={openDeleteDialogForEditing}
+                          initialData={editingSlot}
+                          customers={customers}
+                          vehicles={vehicles}
+                          visits={visits}
+                          vehicleDraftVisitMap={vehicleDraftVisitMap}
+                          hideDatePicker={true}
+                          externalTimeRange={{
+                            startTime: editingSlot.startTime,
+                            endTime: editingSlot.endTime,
+                          }}
+                        />
+                      ) : draftRange ? (
+                        <ScheduleSlotForm
+                          calendarKind={calendarKind}
+                          selectedDate={selectedDate}
+                          onSubmit={handleCreate}
+                          onCancel={() => setDraftRange(null)}
+                          customers={customers}
+                          vehicles={vehicles}
+                          visits={visits}
+                          vehicleDraftVisitMap={vehicleDraftVisitMap}
+                          hideDatePicker={true}
+                          existingSlots={slots ?? []}
+                          externalTimeRange={draftRange}
+                        />
+                      ) : (
+                        <p className="text-muted-foreground text-sm">
+                          Кликнете върху празно място в графика за нов слот или
+                          изберете съществуващ слот за редактиране.
+                        </p>
+                      )
+                    ) : (
+                      <p className="text-muted-foreground text-sm">
+                        Изберете дата от календара.
+                      </p>
+                    )}
+                  </>
                 )}
-              </>
-            )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <div className="space-y-3 rounded-md border p-4">
