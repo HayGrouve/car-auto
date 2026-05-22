@@ -8,8 +8,8 @@ import { z } from "zod";
  * Login request schema
  */
 export const loginRequestSchema = z.object({
-  email: z.string().email("Invalid email format"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email("Невалиден имейл адрес"),
+  password: z.string().min(1, "Паролата е задължителна"),
 });
 
 export type LoginRequest = z.infer<typeof loginRequestSchema>;

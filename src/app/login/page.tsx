@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { parseApiErrorMessage } from "@/lib/api-errors";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -25,8 +26,10 @@ export default function LoginPage() {
       window.location.href = "/";
       return;
     }
-    const data = (await res.json()) as { message?: string };
-    setError(data?.message ?? "Грешни данни за вход");
+    const data = (await res.json()) as unknown;
+    setError(
+      parseApiErrorMessage(data, "Грешни данни за вход"),
+    );
   }
 
   return (

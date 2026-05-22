@@ -1,5 +1,6 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { verifyPassword } from "@/lib/auth";
+import { SESSION_MAX_AGE_SEC } from "@/lib/auth-session";
 import { createJwt } from "@/lib/jwt";
 import {
   createErrorResponse,
@@ -14,7 +15,8 @@ import {
 } from "@/lib/api-validation";
 
 // For MVP we use a single hardcoded user stored via env or seeded later.
-const SINGLE_USER_EMAIL = process.env.SINGLE_USER_EMAIL ?? "admin@clinic.local";
+const SINGLE_USER_EMAIL =
+  process.env.SINGLE_USER_EMAIL ?? "admin@service.local";
 const SINGLE_USER_PASSWORD_HASH = process.env.SINGLE_USER_PASSWORD_HASH ?? "";
 const SINGLE_USER_PASSWORD = process.env.SINGLE_USER_PASSWORD ?? ""; // dev fallback
 
@@ -27,7 +29,7 @@ const SINGLE_USER_PASSWORD = process.env.SINGLE_USER_PASSWORD ?? ""; // dev fall
  * @example
  * ```typescript
  * POST /api/auth/login
- * Body: { "email": "admin@clinic.local", "password": "password123" }
+ * Body: { "email": "admin@service.local", "password": "password123" }
  * Response: { "success": true, "data": { "ok": true } }
  * Cookie: tm_jwt=<jwt-token>
  * ```
@@ -52,7 +54,7 @@ async function handleLogin(
   if (email !== SINGLE_USER_EMAIL) {
     return createErrorResponse(
       ErrorCodes.UNAUTHORIZED,
-      "Invalid credentials",
+      "Грешни данни за вход",
       401,
     );
   }
@@ -64,12 +66,15 @@ async function handleLogin(
   if (!ok) {
     return createErrorResponse(
       ErrorCodes.UNAUTHORIZED,
-      "Invalid credentials",
+      "Грешни данни за вход",
       401,
     );
   }
 
-  const token = await createJwt({ sub: SINGLE_USER_EMAIL });
+  const token = await createJwt(
+    { sub: SINGLE_USER_EMAIL },
+    SESSION_MAX_AGE_SEC,
+  );
   const res = createSuccessResponse({ ok: true });
   // NextResponse has cookies property
   res.cookies.set("tm_jwt", token, {
@@ -77,7 +82,7 @@ async function handleLogin(
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60,
+    maxAge: SESSION_MAX_AGE_SEC,
   });
   return res;
 }

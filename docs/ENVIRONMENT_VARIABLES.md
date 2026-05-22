@@ -1,6 +1,6 @@
 # Environment Variables Documentation
 
-This document describes all environment variables required for the car service CRM veterinary clinic CRM application.
+This document describes all environment variables required for the car service CRM application.
 
 ## Required Variables
 
@@ -26,7 +26,7 @@ This document describes all environment variables required for the car service C
 - **Type**: `string` (email format)
 - **Required**: Yes
 - **Description**: Email address for the single admin user (MVP authentication model).
-- **Example**: `SINGLE_USER_EMAIL=admin@clinic.local`
+- **Example**: `SINGLE_USER_EMAIL=admin@service.local`
 
 #### `SINGLE_USER_PASSWORD_HASH`
 - **Type**: `string` (bcrypt hash)
@@ -63,7 +63,7 @@ This document describes all environment variables required for the car service C
 ```env
 NODE_ENV=development
 JWT_SECRET=dev-secret-key-minimum-32-characters-long
-SINGLE_USER_EMAIL=admin@clinic.local
+SINGLE_USER_EMAIL=admin@service.local
 SINGLE_USER_PASSWORD=devpassword123
 SINGLE_USER_PASSWORD_HASH=
 NEXT_PUBLIC_CONVEX_URL=https://your-dev-deployment.convex.cloud
@@ -79,7 +79,7 @@ NEXT_PUBLIC_CONVEX_URL=https://your-dev-deployment.convex.cloud
 ```env
 NODE_ENV=production
 JWT_SECRET=<strong-random-32-plus-character-secret>
-SINGLE_USER_EMAIL=admin@clinic.local
+SINGLE_USER_EMAIL=admin@service.local
 SINGLE_USER_PASSWORD_HASH=<bcrypt-hash-of-password>
 SINGLE_USER_PASSWORD=
 NEXT_PUBLIC_CONVEX_URL=https://your-prod-deployment.convex.cloud

@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { SESSION_MAX_AGE_SEC } from "@/lib/auth-session";
 
 const encoder = new TextEncoder();
 const getSecretKey = () => encoder.encode(process.env.JWT_SECRET ?? "");
@@ -7,7 +8,7 @@ const getSecretKey = () => encoder.encode(process.env.JWT_SECRET ?? "");
  * Creates a JWT token with the given payload
  * 
  * @param payload - Data to include in the JWT token
- * @param ttlSeconds - Time to live in seconds (default: 3600 = 1 hour)
+ * @param ttlSeconds - Time to live in seconds (defaults to SESSION_MAX_AGE_SEC)
  * @returns Signed JWT token string
  * 
  * @example
@@ -17,7 +18,7 @@ const getSecretKey = () => encoder.encode(process.env.JWT_SECRET ?? "");
  */
 export async function createJwt(
   payload: Record<string, unknown>,
-  ttlSeconds = 60 * 60,
+  ttlSeconds = SESSION_MAX_AGE_SEC,
 ) {
   const iat = Math.floor(Date.now() / 1000);
   const exp = iat + ttlSeconds;

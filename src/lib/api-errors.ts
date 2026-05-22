@@ -24,6 +24,27 @@ export type ApiResponse<T = unknown> =
   | ApiSuccessResponse<T>
   | ApiErrorResponse;
 
+/** Reads `error.message` from standardized API JSON after `await res.json()`. */
+export function parseApiErrorMessage(
+  body: unknown,
+  fallback: string,
+): string {
+  if (
+    body &&
+    typeof body === "object" &&
+    "success" in body &&
+    body.success === false &&
+    "error" in body &&
+    body.error &&
+    typeof body.error === "object" &&
+    "message" in body.error &&
+    typeof body.error.message === "string"
+  ) {
+    return body.error.message;
+  }
+  return fallback;
+}
+
 /**
  * Error codes for different error types
  */
