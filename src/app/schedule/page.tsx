@@ -10,6 +10,8 @@ import { Plus } from "lucide-react";
 import { ScheduleCalendar } from "@/components/schedule/ScheduleCalendar";
 import { ScheduleDayView } from "@/components/schedule/ScheduleDayView";
 import { ScheduleSlotForm } from "@/components/schedule/ScheduleSlotForm";
+import { ScheduleConfigProvider } from "@/components/schedule/ScheduleConfigProvider";
+import { ScheduleLunchSettings } from "@/components/schedule/ScheduleLunchSettings";
 import { formatScheduleDate } from "@/lib/format";
 import { startOfDay } from "date-fns";
 import { isPastDate, type TimeRangeMs } from "@/lib/schedule";
@@ -41,7 +43,9 @@ export default function SchedulePage() {
     <Suspense
       fallback={<div className="mx-auto max-w-6xl p-6">Зареждане...</div>}
     >
-      <SchedulePageContent />
+      <ScheduleConfigProvider>
+        <SchedulePageContent />
+      </ScheduleConfigProvider>
     </Suspense>
   );
 }
@@ -504,6 +508,10 @@ function SchedulePageContent() {
                 )}
               </>
             )}
+          </div>
+
+          <div className="space-y-3 rounded-md border p-4">
+            <ScheduleLunchSettings />
           </div>
         </aside>
       </div>

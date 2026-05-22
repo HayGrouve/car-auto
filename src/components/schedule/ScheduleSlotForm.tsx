@@ -36,6 +36,7 @@ import {
   isPastDate,
   type TimeRangeMs,
 } from "@/lib/schedule";
+import { useScheduleConfig } from "@/components/schedule/ScheduleConfigProvider";
 import { formatTimeRange } from "@/lib/format";
 import type { ScheduleSlot } from "@/types/schedule";
 import type { Id } from "@/../convex/_generated/dataModel";
@@ -95,6 +96,7 @@ export function ScheduleSlotForm({
   vehicleDraftVisitMap,
   externalTimeRange = null,
 }: ScheduleSlotFormProps) {
+  const { config } = useScheduleConfig();
   const [date, setDate] = useState<Date>(
     initialData ? new Date(initialData.date) : selectedDate,
   );
@@ -277,7 +279,12 @@ export function ScheduleSlotForm({
         ? externalTimeRange.endTime
         : setMinutes(setHours(dayStart, endHour), endMinute).getTime();
 
-      const validation = validateSlotTime(date, startTimestamp, endTimestamp);
+      const validation = validateSlotTime(
+        date,
+        startTimestamp,
+        endTimestamp,
+        config,
+      );
       if (!validation.valid) {
         setValidationError(validation.error ?? "Невалидно време за слот");
         setIsSubmitting(false);
@@ -334,7 +341,12 @@ export function ScheduleSlotForm({
         return;
       }
       // Prefill with next available slot
-      const nextSlot = getNextAvailableSlot(selectedDate, existingSlots, 30);
+      const nextSlot = getNextAvailableSlot(
+        selectedDate,
+        existingSlots,
+        30,
+        config,
+      );
       if (nextSlot) {
         // Round minutes to nearest 15-minute increment
         const roundedStartMinute = Math.round(nextSlot.startMinute / 15) * 15;
@@ -348,7 +360,7 @@ export function ScheduleSlotForm({
         isInitialMount.current = true;
       } else {
         // Fallback to first available hour if no slot found
-        const hourOptions = getAvailableHours(selectedDate);
+        const hourOptions = getAvailableHours(selectedDate, config);
         if (hourOptions.length > 0) {
           const firstHour = hourOptions[0];
           if (firstHour !== undefined) {
@@ -361,10 +373,13 @@ export function ScheduleSlotForm({
         }
       }
     }
-  }, [selectedDate, initialData, existingSlots, hideDatePicker]);
+  }, [selectedDate, initialData, existingSlots, hideDatePicker, config]);
 
   // Adjust hours when date changes to ensure they're within working hours
-  const hourOptions = useMemo(() => getAvailableHours(date), [date]);
+  const hourOptions = useMemo(
+    () => getAvailableHours(date, config),
+    [date, config],
+  );
   useEffect(() => {
     if (hideDatePicker) {
       return;

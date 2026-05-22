@@ -20,6 +20,7 @@ import {
   snapMsTo15Min,
   type TimeRangeMs,
 } from "@/lib/schedule";
+import { useScheduleConfig } from "@/components/schedule/ScheduleConfigProvider";
 
 const PIXELS_PER_HOUR = 88;
 const DRAFT_SLOT_ID = "__draft__";
@@ -152,9 +153,13 @@ export function ScheduleDayView({
   onSelectSlot,
   onSlotTimeCommit,
 }: ScheduleDayViewProps) {
+  const { config } = useScheduleConfig();
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const model = useMemo(() => getDayTimelineModel(date), [date]);
+  const model = useMemo(
+    () => getDayTimelineModel(date, config),
+    [date, config],
+  );
   const totalMs = model ? model.timelineEndMs - model.timelineStartMs : 0;
   const totalHeightPx = useMemo(
     () => (totalMs / (60 * 60 * 1000)) * PIXELS_PER_HOUR,
@@ -282,6 +287,7 @@ export function ScheduleDayView({
         duration,
         peers,
         exclude,
+        config,
       );
       if (next) {
         dragPreviewRef.current[slotId] = next;
@@ -291,7 +297,7 @@ export function ScheduleDayView({
         }));
       }
     },
-    [date, model, peers, totalHeightPx, totalMs],
+    [date, model, peers, totalHeightPx, totalMs, config],
   );
 
   const applyResizePreview = useCallback(
@@ -308,6 +314,7 @@ export function ScheduleDayView({
         desiredEnd,
         peers,
         exclude,
+        config,
       );
       if (next) {
         dragPreviewRef.current[slotId] = next;
@@ -317,7 +324,7 @@ export function ScheduleDayView({
         }));
       }
     },
-    [date, model, peers, totalHeightPx, totalMs],
+    [date, model, peers, totalHeightPx, totalMs, config],
   );
 
   useEffect(() => {
@@ -481,6 +488,7 @@ export function ScheduleDayView({
         DEFAULT_NEW_DURATION_MS,
         peers,
         undefined,
+        config,
       );
       if (valid) {
         onSelectSlot(null);
@@ -517,7 +525,7 @@ export function ScheduleDayView({
     });
   };
 
-  if (!isWorkingDay(date) || !model) {
+  if (!isWorkingDay(date, config) || !model) {
     return (
       <div className="text-muted-foreground rounded-md border p-6 text-sm">
         Не е работен ден за избраната дата.

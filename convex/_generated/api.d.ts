@@ -18,6 +18,7 @@ import type * as customers from "../customers.js";
 import type * as dashboard from "../dashboard.js";
 import type * as invoices from "../invoices.js";
 import type * as schedule from "../schedule.js";
+import type * as scheduleSettings from "../scheduleSettings.js";
 import type * as seed from "../seed.js";
 import type * as vehicles from "../vehicles.js";
 import type * as visits from "../visits.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   dashboard: typeof dashboard;
   invoices: typeof invoices;
   schedule: typeof schedule;
+  scheduleSettings: typeof scheduleSettings;
   seed: typeof seed;
   vehicles: typeof vehicles;
   visits: typeof visits;

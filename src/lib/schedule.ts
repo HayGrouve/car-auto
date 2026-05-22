@@ -6,32 +6,21 @@ import {
   isBefore,
   isToday,
 } from "date-fns";
+import {
+  DEFAULT_SCHEDULE_CONFIG,
+  type DaySchedule,
+  type ScheduleConfig,
+} from "@/lib/schedule-config";
 
-export type WorkingHours = {
-  start: number; // hour (0-23)
-  end: number; // hour (0-23)
-};
+export type { DaySchedule, WorkingHours, ScheduleConfig } from "@/lib/schedule-config";
 
-export type DaySchedule = {
-  morning?: WorkingHours;
-  afternoon?: WorkingHours;
-};
+function resolveConfig(config?: ScheduleConfig): ScheduleConfig {
+  return config ?? DEFAULT_SCHEDULE_CONFIG;
+}
 
-const WORKING_HOURS: Record<number, DaySchedule> = {
-  // Monday - Friday: 09:00-12:00, 13:30-18:30
-  1: { morning: { start: 9, end: 12 }, afternoon: { start: 13.5, end: 18.5 } },
-  2: { morning: { start: 9, end: 12 }, afternoon: { start: 13.5, end: 18.5 } },
-  3: { morning: { start: 9, end: 12 }, afternoon: { start: 13.5, end: 18.5 } },
-  4: { morning: { start: 9, end: 12 }, afternoon: { start: 13.5, end: 18.5 } },
-  5: { morning: { start: 9, end: 12 }, afternoon: { start: 13.5, end: 18.5 } },
-  // Saturday: 09:00-13:30
-  6: { morning: { start: 9, end: 13.5 } },
-  // Sunday: day off (no entry)
-};
-
-export function isWorkingDay(date: Date): boolean {
+export function isWorkingDay(date: Date, config?: ScheduleConfig): boolean {
   const dayOfWeek = getDay(date);
-  return dayOfWeek !== 0 && WORKING_HOURS[dayOfWeek] !== undefined;
+  return dayOfWeek !== 0 && resolveConfig(config).weekdays[dayOfWeek] !== undefined;
 }
 
 export function isPastDate(date: Date): boolean {
@@ -40,25 +29,31 @@ export function isPastDate(date: Date): boolean {
   return isBefore(checkDate, today);
 }
 
-export function getWorkingHours(date: Date): DaySchedule | null {
+export function getWorkingHours(
+  date: Date,
+  config?: ScheduleConfig,
+): DaySchedule | null {
   const dayOfWeek = getDay(date);
-  return WORKING_HOURS[dayOfWeek] ?? null;
+  return resolveConfig(config).weekdays[dayOfWeek] ?? null;
 }
 
 export function validateSlotTime(
   date: Date,
   startTime: number,
   endTime: number,
+  config?: ScheduleConfig,
 ): { valid: boolean; error?: string } {
   if (isPastDate(date)) {
     return { valid: false, error: "Не можете да планирате слотове за минали дни" };
   }
 
-  if (!isWorkingDay(date)) {
+  const resolved = resolveConfig(config);
+
+  if (!isWorkingDay(date, resolved)) {
     return { valid: false, error: "Неделята е почивен ден" };
   }
 
-  const schedule = getWorkingHours(date);
+  const schedule = getWorkingHours(date, resolved);
   if (!schedule) {
     return { valid: false, error: "Няма работни часове за този ден" };
   }
@@ -137,8 +132,11 @@ export type ListFreeSlotRangesOptions = {
   now?: number;
 };
 
-export function getWorkingPeriodsMs(date: Date): Array<{ start: number; end: number }> {
-  const schedule = getWorkingHours(date);
+export function getWorkingPeriodsMs(
+  date: Date,
+  config?: ScheduleConfig,
+): Array<{ start: number; end: number }> {
+  const schedule = getWorkingHours(date, config);
   if (!schedule) {
     return [];
   }
@@ -241,12 +239,13 @@ export function enumerateScheduleSlotGrid(
   date: Date,
   busySlots: Array<{ startTime: number; endTime: number }>,
   options: ListFreeSlotRangesOptions = {},
+  config?: ScheduleConfig,
 ): ScheduleSlotCandidate[] {
   const slotDurationMinutes = options.slotDurationMinutes ?? 30;
   const stepMinutes = options.stepMinutes ?? 15;
   const nowTs = options.now ?? Date.now();
 
-  const workingPeriods = getWorkingPeriodsMs(date);
+  const workingPeriods = getWorkingPeriodsMs(date, config);
   if (workingPeriods.length === 0) {
     return [];
   }
@@ -316,8 +315,11 @@ export type DayTimelineModel = {
 };
 
 /** Continuous day strip from first working segment start to last segment end. */
-export function getDayTimelineModel(date: Date): DayTimelineModel | null {
-  const segments = getWorkingPeriodsMs(date);
+export function getDayTimelineModel(
+  date: Date,
+  config?: ScheduleConfig,
+): DayTimelineModel | null {
+  const segments = getWorkingPeriodsMs(date, config);
   if (segments.length === 0) {
     return null;
   }
@@ -364,6 +366,7 @@ export function constrainSlotMove(
   durationMs: number,
   peers: ReadonlyArray<{ _id: string; startTime: number; endTime: number }>,
   excludeId: string | undefined,
+  config?: ScheduleConfig,
 ): { startTime: number; endTime: number } | null {
   const anchor = snapMsTo15Min(desiredStartMs);
   const maxSteps = 96;
@@ -374,7 +377,7 @@ export function constrainSlotMove(
   for (const off of offsets) {
     const start = anchor + off;
     const end = start + durationMs;
-    if (!validateSlotTime(date, start, end).valid) continue;
+    if (!validateSlotTime(date, start, end, config).valid) continue;
     if (slotOverlapsOccupied(start, end, peers, excludeId)) continue;
     return { startTime: start, endTime: end };
   }
@@ -392,19 +395,20 @@ export function constrainSlotResizeEnd(
   desiredEndMs: number,
   peers: ReadonlyArray<{ _id: string; startTime: number; endTime: number }>,
   excludeId: string | undefined,
+  config?: ScheduleConfig,
 ): { startTime: number; endTime: number } | null {
   const start = snapMsTo15Min(startMs);
   let end = snapMsTo15Min(desiredEndMs);
   if (end - start < MIN_DURATION_MS) {
     end = start + MIN_DURATION_MS;
   }
-  const model = getDayTimelineModel(date);
+  const model = getDayTimelineModel(date, config);
   if (!model) {
     return null;
   }
   end = Math.min(end, model.timelineEndMs);
   for (let e = end; e >= start + MIN_DURATION_MS; e -= SNAP_MS) {
-    if (!validateSlotTime(date, start, e).valid) continue;
+    if (!validateSlotTime(date, start, e, config).valid) continue;
     if (slotOverlapsOccupied(start, e, peers, excludeId)) continue;
     return { startTime: start, endTime: e };
   }
@@ -418,8 +422,9 @@ export function listFreeSlotRanges(
   date: Date,
   busySlots: Array<{ startTime: number; endTime: number }>,
   options: ListFreeSlotRangesOptions = {},
+  config?: ScheduleConfig,
 ): TimeRangeMs[] {
-  return enumerateScheduleSlotGrid(date, busySlots, options)
+  return enumerateScheduleSlotGrid(date, busySlots, options, config)
     .filter((c) => c.available)
     .map(({ startTime, endTime }) => ({ startTime, endTime }));
 }
@@ -428,11 +433,17 @@ export function getNextAvailableSlot(
   date: Date,
   existingSlots: Array<{ startTime: number; endTime: number }>,
   slotDurationMinutes = 30,
+  config?: ScheduleConfig,
 ): { startHour: number; startMinute: number; endHour: number; endMinute: number } | null {
-  const first = listFreeSlotRanges(date, existingSlots, {
-    slotDurationMinutes,
-    stepMinutes: 15,
-  })[0];
+  const first = listFreeSlotRanges(
+    date,
+    existingSlots,
+    {
+      slotDurationMinutes,
+      stepMinutes: 15,
+    },
+    config,
+  )[0];
   if (!first) {
     return null;
   }
@@ -446,8 +457,8 @@ export function getNextAvailableSlot(
   };
 }
 
-export function getAvailableHours(date: Date): number[] {
-  const schedule = getWorkingHours(date);
+export function getAvailableHours(date: Date, config?: ScheduleConfig): number[] {
+  const schedule = getWorkingHours(date, config);
   if (!schedule) {
     return [];
   }
