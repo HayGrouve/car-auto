@@ -542,7 +542,10 @@ export function ScheduleDayView({
   return (
     <div
       ref={scrollRef}
-      className="max-h-[min(70vh,880px)] overflow-y-auto"
+      className={cn(
+        "max-h-[min(70vh,880px)] overflow-y-auto",
+        "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+      )}
     >
       <div className="flex" style={{ minHeight: totalHeightPx }}>
         <div

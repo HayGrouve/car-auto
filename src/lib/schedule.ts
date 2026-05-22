@@ -307,6 +307,7 @@ export function snapMsTo15Min(ms: number): number {
 }
 
 export type DayTimelineModel = {
+  /** Inclusive start of the rendered strip (≤ first working segment; may include leading margin). */
   timelineStartMs: number;
   timelineEndMs: number;
   workingSegments: Array<{ startMs: number; endMs: number }>;
@@ -314,7 +315,10 @@ export type DayTimelineModel = {
   lunchBlocks: Array<{ startMs: number; endMs: number }>;
 };
 
-/** Continuous day strip from first working segment start to last segment end. */
+/** Extra time shown before the first working block (visual context only; slots still use working hours). */
+const DAY_TIMELINE_LEADING_MARGIN_MS = 30 * 60 * 1000;
+
+/** Continuous day strip from before first working segment to last segment end. */
 export function getDayTimelineModel(
   date: Date,
   config?: ScheduleConfig,
@@ -325,6 +329,11 @@ export function getDayTimelineModel(
   }
   const first = segments[0]!;
   const last = segments[segments.length - 1]!;
+  const dayStartMs = startOfDay(date).getTime();
+  const paddedStartMs = Math.max(
+    dayStartMs,
+    first.start - DAY_TIMELINE_LEADING_MARGIN_MS,
+  );
   const lunchBlocks: Array<{ startMs: number; endMs: number }> = [];
   for (let i = 0; i < segments.length - 1; i++) {
     const a = segments[i]!;
@@ -334,7 +343,7 @@ export function getDayTimelineModel(
     }
   }
   return {
-    timelineStartMs: first.start,
+    timelineStartMs: paddedStartMs,
     timelineEndMs: last.end,
     workingSegments: segments.map((s) => ({
       startMs: s.start,
