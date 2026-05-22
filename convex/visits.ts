@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireAuth } from "./lib/requireAuth";
 
 /** Non-final visit statuses — only one active visit per vehicle allowed. */
 export const ACTIVE_VISIT_STATUSES = [
@@ -55,6 +56,7 @@ export const list = query({
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const allVisits = await ctx.db.query("visits").collect();
     const translitMap: Record<string, string> = {
       А: "A", а: "a", Б: "B", б: "b", В: "V", в: "v", Г: "G", г: "g",
@@ -137,6 +139,7 @@ export const list = query({
 export const visitsFilters = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const visits = await ctx.db.query("visits").collect();
     const statusCounts: Record<string, number> = {};
     const customerIds = new Set<string>();
@@ -157,6 +160,7 @@ export const visitsFilters = query({
 export const kanbanBoard = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const cutoff = now - KANBAN_FINALIZED_CUTOFF_MS;
     const allVisits = await ctx.db.query("visits").collect();
@@ -222,6 +226,7 @@ export const create = mutation({
     parts: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const now = Date.now();
     // Prevent multiple active (non-finalized) visits per vehicle
     if (args.vehicleId) {
@@ -269,6 +274,7 @@ export const create = mutation({
 export const finalize = mutation({
   args: { id: v.id("visits") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const visit = await ctx.db.get(args.id);
     if (!visit) return { ok: false } as const;
     if ((visit as { status?: string }).status === "finalized") {
@@ -334,6 +340,7 @@ export const finalize = mutation({
 export const getById = query({
   args: { id: v.id("visits") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const visit = await ctx.db.get(args.id);
     if (!visit) return null;
 
@@ -374,6 +381,7 @@ export const update = mutation({
     outstandingAmount: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const visit = await ctx.db.get(args.id);
     if (!visit) throw new Error("Visit not found");
     if ((visit as { status?: string }).status === "finalized") {
@@ -418,6 +426,7 @@ export const update = mutation({
 export const suggestServices = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     try {
       const list = await ctx.db.query("serviceCatalog").collect();
       const sorted = list.sort(
@@ -434,6 +443,7 @@ export const suggestServices = query({
 export const suggestParts = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     try {
       const list = await ctx.db.query("partCatalog").collect();
       const sorted = list.sort(
@@ -456,6 +466,7 @@ export const addAttachment = mutation({
     size: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const visit = await ctx.db.get(args.visitId);
     if (!visit) throw new Error("Visit not found");
     if ((visit as { status?: string }).status === "finalized")
@@ -488,6 +499,7 @@ export const removeAttachment = mutation({
     attachmentId: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const visit = await ctx.db.get(args.visitId);
     if (!visit) throw new Error("Visit not found");
     if ((visit as { status?: string }).status === "finalized")
@@ -518,6 +530,7 @@ export const removeAttachment = mutation({
 export const generateAttachmentUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -527,6 +540,7 @@ export const remove = mutation({
     id: v.id("visits"),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     await ctx.db.delete(args.id);
     return { ok: true } as const;
   },

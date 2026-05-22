@@ -17,6 +17,7 @@ import type * as auditLogs from "../auditLogs.js";
 import type * as customers from "../customers.js";
 import type * as dashboard from "../dashboard.js";
 import type * as invoices from "../invoices.js";
+import type * as lib_requireAuth from "../lib/requireAuth.js";
 import type * as schedule from "../schedule.js";
 import type * as scheduleSettings from "../scheduleSettings.js";
 import type * as seed from "../seed.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   customers: typeof customers;
   dashboard: typeof dashboard;
   invoices: typeof invoices;
+  "lib/requireAuth": typeof lib_requireAuth;
   schedule: typeof schedule;
   scheduleSettings: typeof scheduleSettings;
   seed: typeof seed;

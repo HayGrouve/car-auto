@@ -1,6 +1,7 @@
 import { action } from "./_generated/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
+import { requireAuth } from "./lib/requireAuth";
 
 function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
@@ -29,6 +30,7 @@ export const run = action({
     invoicesPerVisit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const customersCount = Math.max(1, args.customers ?? 5);
     const vehiclesPerCustomer = Math.max(1, args.vehiclesPerCustomer ?? 2);
     const visitsPerVehicle = Math.max(1, args.visitsPerVehicle ?? 1);

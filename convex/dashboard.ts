@@ -1,4 +1,5 @@
 import { query } from "./_generated/server";
+import { requireAuth } from "./lib/requireAuth";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -67,6 +68,7 @@ type ScheduleSlotDoc = {
 export const overview = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const todayStart = startOfDay(now);
     const todayEnd = endOfDay(now);
@@ -230,6 +232,7 @@ export const overview = query({
 export const monthlyRevenue = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const now = new Date();
     const currentYear = now.getUTCFullYear();
     const yearStart = new Date(Date.UTC(currentYear, 0, 1)).getTime();

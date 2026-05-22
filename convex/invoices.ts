@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireAuth } from "./lib/requireAuth";
 
 function generateHumanCode(prefix: string): string {
   const num = Math.floor(100000 + Math.random() * 900000); // 6 digits
@@ -29,6 +30,7 @@ export const list = query({
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const all = await ctx.db.query("invoices").collect();
     const translitMap: Record<string, string> = {
       А: "A", а: "a", Б: "B", б: "b", В: "V", в: "v", Г: "G", г: "g",
@@ -115,6 +117,7 @@ export const list = query({
 export const invoicesSummary = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const invoices = await ctx.db.query("invoices").collect();
     const unpaid = invoices.filter((i: any) => !i.paid);
     const totals = unpaid.reduce(
@@ -157,6 +160,7 @@ export const create = mutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const normParts = args.parts.map(({ name, quantity, price }) => ({
       name,
@@ -222,6 +226,7 @@ export const create = mutation({
 export const markPaid = mutation({
   args: { id: v.id("invoices") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const invoice = await ctx.db.get(args.id);
     await ctx.db.patch(args.id, { paid: true, paidAt: now } as any);
@@ -321,6 +326,7 @@ export const markPaid = mutation({
 export const totals = query({
   args: { day: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const list = await ctx.db.query("invoices").collect();
     const dayStart = args.day ? new Date(args.day) : new Date();
     dayStart.setHours(0, 0, 0, 0);
@@ -343,6 +349,7 @@ export const totals = query({
 export const getById = query({
   args: { id: v.id("invoices") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     return await ctx.db.get(args.id);
   },
 });

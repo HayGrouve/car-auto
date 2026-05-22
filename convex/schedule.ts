@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireAuth } from "./lib/requireAuth";
 
 const calendarKindValidator = v.union(
   v.literal("workshop"),
@@ -18,6 +19,7 @@ export const list = query({
     calendarKind: v.optional(calendarKindValidator),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     let items = await ctx.db.query("schedule").collect();
 
     if (args.date !== undefined) {
@@ -53,6 +55,7 @@ export const getByDate = query({
     calendarKind: v.optional(calendarKindValidator),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     // args.date is already start of day timestamp
     const dayStart = args.date;
     const dayEnd = dayStart + 24 * 60 * 60 * 1000 - 1; // end of day
@@ -85,6 +88,7 @@ export const create = mutation({
     status: v.optional(v.union(v.literal("scheduled"), v.literal("completed"), v.literal("cancelled"))),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const id = await ctx.db.insert("schedule", {
       date: args.date,
@@ -119,6 +123,7 @@ export const update = mutation({
     calendarKind: v.optional(calendarKindValidator),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const { id, ...updates } = args;
     const existing = await ctx.db.get(id);
     if (!existing) {
@@ -137,6 +142,7 @@ export const remove = mutation({
     id: v.id("schedule"),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     await ctx.db.delete(args.id);
     return { ok: true };
   },
@@ -150,6 +156,7 @@ export const move = mutation({
     endTime: v.number(),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) {
       return { ok: false, reason: "not_found" };

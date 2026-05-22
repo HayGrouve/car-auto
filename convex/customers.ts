@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireAuth } from "./lib/requireAuth";
 
 export const list = query({
   args: {
@@ -11,6 +12,7 @@ export const list = query({
     gdpr: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const all = await ctx.db.query("customers").collect();
     let filtered = all.filter((o: any) => !o.deletedAt);
     if (args.phone) {
@@ -91,6 +93,7 @@ export const list = query({
 export const customersFilters = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const customers = await ctx.db.query("customers").collect();
     const phonePrefixes = new Set<string>();
     let gdprGranted = 0;
@@ -122,6 +125,7 @@ export const create = mutation({
     notes: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const phoneNormalized = args.phone.replace(/\D/g, "");
     // Prevent duplicates by phone or email (if provided)
@@ -174,6 +178,7 @@ export const create = mutation({
 export const getById = query({
   args: { id: v.id("customers") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     return await ctx.db.get(args.id);
   },
 });
@@ -189,6 +194,7 @@ export const update = mutation({
     notes: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const patch: any = {};
     if (args.name !== undefined) patch.name = args.name;
     if (args.phone !== undefined) patch.phone = args.phone?.replace(/\D/g, "");
@@ -212,6 +218,7 @@ export const update = mutation({
 export const softDelete = mutation({
   args: { id: v.id("customers") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const current = await ctx.db.get(args.id);
     if (current?.legalHold) {
       return { ok: false, reason: "legalHold" } as any;
@@ -231,6 +238,7 @@ export const softDelete = mutation({
 export const setLegalHold = mutation({
   args: { id: v.id("customers"), legalHold: v.boolean() },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     await ctx.db.patch(args.id, { legalHold: args.legalHold } as any);
     await ctx.db.insert("auditLogs", {
       at: Date.now(),

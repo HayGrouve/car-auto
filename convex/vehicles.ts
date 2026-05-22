@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireAuth } from "./lib/requireAuth";
 
 export const list = query({
   args: {
@@ -11,6 +12,7 @@ export const list = query({
     make: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const all = await ctx.db.query("vehicles").collect();
     const customers = await ctx.db.query("customers").collect();
     const customerMap = new Map<string, { name: string; phone?: string }>();
@@ -112,6 +114,7 @@ export const list = query({
 export const makeOptions = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const all = await ctx.db.query("vehicles").collect();
     const set = new Set<string>();
     for (const doc of all) {
@@ -134,6 +137,7 @@ export const create = mutation({
     customerId: v.optional(v.id("customers")),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const now = Date.now();
     const vin = args.vin?.trim();
     if (vin) {
@@ -162,6 +166,7 @@ export const create = mutation({
 export const getById = query({
   args: { id: v.id("vehicles") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     return await ctx.db.get(args.id);
   },
 });
@@ -178,6 +183,7 @@ export const update = mutation({
     customerId: v.optional(v.union(v.id("customers"), v.null())),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const patch: any = {};
     if (args.licensePlate !== undefined) patch.licensePlate = args.licensePlate;
     if (args.make !== undefined) patch.make = args.make;
@@ -196,6 +202,7 @@ export const remove = mutation({
     id: v.id("vehicles"),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     await ctx.db.delete(args.id);
     return { ok: true } as const;
   },
@@ -204,6 +211,7 @@ export const remove = mutation({
 export const listByCustomer = query({
   args: { customerId: v.id("customers") },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const all = await ctx.db.query("vehicles").collect();
     return all.filter((vDoc: any) => vDoc.customerId === args.customerId);
   },

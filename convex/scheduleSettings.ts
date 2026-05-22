@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireAuth } from "./lib/requireAuth";
 import {
   DEFAULT_SCHEDULE_SETTINGS,
   validateScheduleSettings,
@@ -31,6 +32,7 @@ function normalizeSettings(raw: ScheduleSettings): ScheduleSettings {
 export const get = query({
   args: {},
   handler: async (ctx) => {
+    await requireAuth(ctx);
     const doc = await ctx.db.query("scheduleSettings").first();
     if (!doc) {
       return null;
@@ -50,6 +52,7 @@ export const save = mutation({
     lunchWeekdays: v.optional(v.array(v.number())),
   },
   handler: async (ctx, args) => {
+    await requireAuth(ctx);
     const settings = normalizeSettings({
       lunchBreak: args.lunchBreak,
       lunchWeekdays: args.lunchWeekdays ?? DEFAULT_SCHEDULE_SETTINGS.lunchWeekdays,
