@@ -462,7 +462,7 @@ export default function VehiclesPage() {
                               {(customers ?? []).map((o) => (
                                 <CommandItem
                                   key={o._id}
-                                  value={o.name}
+                                  value={o._id}
                                   onSelect={() => {
                                     setCustomerId(o._id);
                                     methods.setValue("customerId", o._id);

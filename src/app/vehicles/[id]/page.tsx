@@ -469,7 +469,7 @@ export default function VehicleDetailPage() {
                       {(customers ?? []).map((o) => (
                         <CommandItem
                           key={o._id}
-                          value={o.name}
+                          value={o._id}
                           onSelect={() => {
                             setForm((f) => ({ ...f, customerId: o._id }));
                             setCustomerSheetOpen(false);
@@ -508,7 +508,7 @@ export default function VehicleDetailPage() {
                       {(customers ?? []).map((o) => (
                         <CommandItem
                           key={o._id}
-                          value={o.name}
+                          value={o._id}
                           onSelect={() => {
                             setForm((f) => ({ ...f, customerId: o._id }));
                             setCustomerPopoverOpen(false);

@@ -464,7 +464,7 @@ export function ScheduleSlotForm({
                 {filteredCustomers.map((o) => (
                   <CommandItem
                     key={o._id}
-                    value={o.name}
+                    value={o._id}
                     onSelect={() => handleCustomerSelect(o._id)}
                   >
                     {o.name}
