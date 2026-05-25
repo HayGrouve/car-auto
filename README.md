@@ -79,8 +79,7 @@ JWT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
 # Single user email for authentication
 SINGLE_USER_EMAIL=admin@service.local
 
-# Password hash (generate with bcrypt)
-# Generate with: node -e "const bcrypt=require('bcryptjs'); bcrypt.hash('your-password', 10).then(h=>console.log(h))"
+# Password hash (generate with: pnpm hash-password 'your-password')
 SINGLE_USER_PASSWORD_HASH=
 
 # Development fallback password (remove in production)
@@ -130,8 +129,10 @@ Copy `JWT_PRIVATE_KEY` to `.env.local` / Vercel. Set `JWT_ISSUER`, `JWT_AUDIENCE
 
 **Password Hash:**
 ```bash
-node -e "const bcrypt=require('bcryptjs'); bcrypt.hash('your-password', 10).then(h=>console.log(h))"
+pnpm hash-password 'your-password'
 ```
+
+Paste the output into `SINGLE_USER_PASSWORD_HASH` on Vercel. CLI arguments may appear in shell history — use a private session for production rotation.
 
 ## Deployment
 

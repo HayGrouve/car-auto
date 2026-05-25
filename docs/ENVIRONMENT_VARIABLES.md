@@ -49,7 +49,7 @@ This document describes all environment variables required for the car service C
 - **Type**: `string` (bcrypt hash)
 - **Required**: Production only
 - **Description**: Bcrypt hash of the admin password. Required in production, optional in development if using `SINGLE_USER_PASSWORD`.
-- **Generate**: `node -e "const bcrypt=require('bcryptjs'); bcrypt.hash('your-password', 10).then(h=>console.log(h))"`
+- **Generate**: `pnpm hash-password 'your-password'` (bcrypt cost 10). Do not commit hashes; CLI args may appear in shell history.
 - **Example**: `SINGLE_USER_PASSWORD_HASH=$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy`
 
 #### `SINGLE_USER_PASSWORD`

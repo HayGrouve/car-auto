@@ -1,5 +1,5 @@
 {
-  "name": "zoo",
+  "name": "car-service-crm",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "generate:jwt-keys": "node scripts/generate-jwt-keys.mjs",
     "derive:jwt-public-key": "node scripts/derive-jwt-public-key.mjs",
-    "export:jwks-data-uri": "node scripts/export-jwks-data-uri.mjs"
+    "export:jwks-data-uri": "node scripts/export-jwks-data-uri.mjs",
+    "hash-password": "node scripts/hash-password.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

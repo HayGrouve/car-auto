@@ -1,18 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { verifyJwt } from "@/lib/jwt-verify";
-
-const PUBLIC_PATHS = new Set([
-  "/login",
-  "/api/auth/login",
-  "/api/auth/logout",
-  "/api/auth/convex-token",
-  "/favicon.ico",
-]);
+import { PUBLIC_MIDDLEWARE_PATHS } from "@/lib/public-routes";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (
-    PUBLIC_PATHS.has(pathname) ||
+    PUBLIC_MIDDLEWARE_PATHS.has(pathname) ||
     pathname.startsWith("/assets") ||
     pathname.startsWith("/_next")
   ) {

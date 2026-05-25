@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { parseApiErrorMessage } from "@/lib/api-errors";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,11 @@ export default function LoginPage() {
           <LogIn className="size-4" />
           {loading ? "Влизане..." : "Влизане"}
         </Button>
+        <p className="text-muted-foreground text-center text-sm">
+          <Link href="/privacy" className="hover:underline">
+            Политика за поверителност
+          </Link>
+        </p>
       </form>
     </main>
   );

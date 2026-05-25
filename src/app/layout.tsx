@@ -28,6 +28,11 @@ export const metadata: Metadata = {
     template: `%s • ${brand.name}`,
   },
   description: `${brand.name} car service CRM`,
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false },
+  },
 };
 
 export default function RootLayout({

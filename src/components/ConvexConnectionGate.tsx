@@ -4,6 +4,7 @@ import { useConvexConnectionState } from "convex/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ConvexConnectionError } from "@/components/ConvexConnectionError";
+import { isPublicAppRoute } from "@/lib/public-routes";
 
 const CONNECTION_GRACE_MS = 4000;
 
@@ -13,7 +14,7 @@ export function ConvexConnectionGate({ children }: { children: ReactNode }) {
   const [gracePassed, setGracePassed] = useState(false);
 
   useEffect(() => {
-    if (pathname === "/login") {
+    if (isPublicAppRoute(pathname)) {
       return;
     }
     const id = window.setTimeout(() => {
@@ -22,7 +23,7 @@ export function ConvexConnectionGate({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(id);
   }, [pathname]);
 
-  if (pathname === "/login") {
+  if (isPublicAppRoute(pathname)) {
     return children;
   }
 
