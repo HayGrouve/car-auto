@@ -19,7 +19,6 @@ import { ScheduleCalendar } from "@/components/schedule/ScheduleCalendar";
 import { ScheduleDayView } from "@/components/schedule/ScheduleDayView";
 import { ScheduleSlotForm } from "@/components/schedule/ScheduleSlotForm";
 import { ScheduleConfigProvider } from "@/components/schedule/ScheduleConfigProvider";
-import { ScheduleLunchSettings } from "@/components/schedule/ScheduleLunchSettings";
 import { formatScheduleDate } from "@/lib/format";
 import { startOfDay } from "date-fns";
 import { isPastDate, type TimeRangeMs } from "@/lib/schedule";
@@ -630,10 +629,6 @@ function SchedulePageContent() {
                 )}
               </motion.div>
             </AnimatePresence>
-          </div>
-
-          <div className="space-y-3 rounded-md border p-4">
-            <ScheduleLunchSettings />
           </div>
         </aside>
       </div>

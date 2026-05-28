@@ -66,7 +66,12 @@ export default function RootLayout({
                 <Footer />
               </div>
             </BreadcrumbProvider>
-            <Toaster richColors position="top-center" />
+            <Toaster
+              richColors
+              position="top-right"
+              closeButton
+              toastOptions={{ closeButtonAriaLabel: "Затвори" }}
+            />
             <KeyboardShortcuts />
           </ErrorBoundary>
         </ConvexClientProvider>

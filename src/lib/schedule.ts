@@ -311,8 +311,6 @@ export type DayTimelineModel = {
   timelineStartMs: number;
   timelineEndMs: number;
   workingSegments: Array<{ startMs: number; endMs: number }>;
-  /** Lunch / gaps between morning and afternoon — not bookable. */
-  lunchBlocks: Array<{ startMs: number; endMs: number }>;
 };
 
 /** Extra time shown before the first working block (visual context only; slots still use working hours). */
@@ -334,14 +332,6 @@ export function getDayTimelineModel(
     dayStartMs,
     first.start - DAY_TIMELINE_LEADING_MARGIN_MS,
   );
-  const lunchBlocks: Array<{ startMs: number; endMs: number }> = [];
-  for (let i = 0; i < segments.length - 1; i++) {
-    const a = segments[i]!;
-    const b = segments[i + 1]!;
-    if (b.start > a.end) {
-      lunchBlocks.push({ startMs: a.end, endMs: b.start });
-    }
-  }
   return {
     timelineStartMs: paddedStartMs,
     timelineEndMs: last.end,
@@ -349,7 +339,6 @@ export function getDayTimelineModel(
       startMs: s.start,
       endMs: s.end,
     })),
-    lunchBlocks,
   };
 }
 

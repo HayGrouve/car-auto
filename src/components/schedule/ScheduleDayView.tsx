@@ -438,16 +438,6 @@ export function ScheduleDayView({
     };
   }, [pendingMove, applyMovePreview]);
 
-  const overlapsLunch = useCallback(
-    (startMs: number, endMs: number) => {
-      if (!model) return true;
-      return model.lunchBlocks.some((b) =>
-        startMs < b.endMs && endMs > b.startMs,
-      );
-    },
-    [model],
-  );
-
   const handleGridPointerDown = (e: React.PointerEvent) => {
     if (readOnly || e.button !== 0) return;
     if (e.target !== gridRef.current) return;
@@ -480,20 +470,17 @@ export function ScheduleDayView({
     const t = snapMsTo15Min(
       yToMs(e.clientY, rect.top, model.timelineStartMs, totalMs, totalHeightPx),
     );
-    const end = t + DEFAULT_NEW_DURATION_MS;
-    if (!overlapsLunch(t, end)) {
-      const valid = constrainSlotMove(
-        date,
-        t,
-        DEFAULT_NEW_DURATION_MS,
-        peers,
-        undefined,
-        config,
-      );
-      if (valid) {
-        onSelectSlot(null);
-        onRequestNewDraft(valid);
-      }
+    const valid = constrainSlotMove(
+      date,
+      t,
+      DEFAULT_NEW_DURATION_MS,
+      peers,
+      undefined,
+      config,
+    );
+    if (valid) {
+      onSelectSlot(null);
+      onRequestNewDraft(valid);
     }
   };
 
@@ -576,17 +563,6 @@ export function ScheduleDayView({
             gridInteractRef.current = null;
           }}
         >
-          {model.lunchBlocks.map((b) => (
-            <div
-              key={`${b.startMs}-${b.endMs}`}
-              className="bg-muted/60 pointer-events-none absolute inset-x-0 z-0 border-y border-dashed border-muted-foreground/20"
-              style={{
-                top: msToY(b.startMs),
-                height: Math.max(1, msToY(b.endMs) - msToY(b.startMs)),
-              }}
-            />
-          ))}
-
           {halfTicks.map((ms) => {
             const isHour = new Date(ms).getMinutes() === 0;
             return (
