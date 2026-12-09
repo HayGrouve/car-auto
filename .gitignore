@@ -70,3 +70,6 @@ Desktop.ini
 # Task / agent (local)
 /.taskmaster
 /.cursor
+
+# Claude Code local settings (personal permissions, never commit)
+.claude/settings.local.json
